@@ -1,0 +1,89 @@
+server:
+  port: ${SERVER_PORT:8123}
+  servlet:
+    context-path: /api
+    session:
+      cookie:
+        max-age: ${SESSION_COOKIE_MAX_AGE:2592000}
+
+spring:
+  application:
+    name: image-vault-backend
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+  redis:
+    database: ${REDIS_DATABASE:0}
+    host: ${REDIS_HOST}
+    port: ${REDIS_PORT:6379}
+    password: ${REDIS_PASSWORD}
+    timeout: ${REDIS_TIMEOUT:5000}
+  session:
+    store-type: redis
+    timeout: ${SESSION_TIMEOUT:2592000}
+  servlet:
+    multipart:
+      max-file-size: ${MAX_FILE_SIZE:10MB}
+  shardingsphere:
+    datasource:
+      names: image_vault
+      image_vault:
+        type: com.zaxxer.hikari.HikariDataSource
+        driver-class-name: com.mysql.cj.jdbc.Driver
+        url: ${SHARDING_DB_URL:${DB_URL}}
+        username: ${SHARDING_DB_USERNAME:${DB_USERNAME}}
+        password: ${SHARDING_DB_PASSWORD:${DB_PASSWORD}}
+    rules:
+      sharding:
+        tables:
+          picture:
+            actual-data-nodes: image_vault.picture
+            table-strategy:
+              standard:
+                sharding-column: spaceId
+                sharding-algorithm-name: picture_sharding_algorithm
+        sharding-algorithms:
+          picture_sharding_algorithm:
+            type: CLASS_BASED
+            props:
+              strategy: standard
+              algorithmClassName: com.imagevault.backend.manager.sharding.PictureShardingAlgorithm
+    props:
+      sql-show: ${SQL_SHOW:false}
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: false
+    log-impl: ''
+  global-config:
+    enable-sql-runner: true
+    db-config:
+      logic-delete-field: isDelete
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+
+knife4j:
+  enable: ${KNIFE4J_ENABLE:false}
+  username: ${KNIFE4J_USERNAME:}
+  password: ${KNIFE4J_PASSWORD:}
+  openapi:
+    title: Image Vault API
+    version: v1.0
+    group:
+      default:
+        api-rule: package
+        api-rule-resources:
+          - com.imagevault.backend.controller
+
+cos:
+  client:
+    host: ${COS_HOST}
+    secret-id: ${COS_SECRET_ID}
+    secret-key: ${COS_SECRET_KEY}
+    region: ${COS_REGION}
+    bucket: ${COS_BUCKET}
+
+aliYunAi:
+  apiKey: ${ALIYUN_AI_API_KEY}
